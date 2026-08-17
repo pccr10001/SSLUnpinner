@@ -33,17 +33,21 @@ class SslUnpinModule : XposedModule() {
         if (!param.isFirstPackage) {
             return
         }
+        if (!ModuleEntryPointGuard.claimModern()) {
+            logMessage("Skipping modern entry point because the legacy entry point already initialized this process")
+            return
+        }
 
-        appClassLoader = param.classLoader
+        appClassLoader = param.defaultClassLoader
         var installed = 0
         for (spec in HOOK_SPECS) {
-            installed += installHookSpec(param.classLoader, spec)
+            installed += installHookSpec(param.defaultClassLoader, spec)
         }
-        installSslPeerUnverifiedConstructorHooks(param.classLoader)
+        installSslPeerUnverifiedConstructorHooks(param.defaultClassLoader)
         logMessage("Installed $installed SSL bypass hooks for ${param.packageName}")
 
         // Flutter native SSL bypass
-        installFlutterBypassHook(param.classLoader, param.packageName)
+        installFlutterBypassHook(param.defaultClassLoader, param.packageName)
     }
 
     private fun installHookSpec(classLoader: ClassLoader, spec: HookSpec): Int {
@@ -73,7 +77,6 @@ class SslUnpinModule : XposedModule() {
             methodActions[method] = action
             hook(method).intercept(GenericBypassHooker())
         }.onFailure {
-            methodActions.remove(method)
             hookedMembers.remove(key)
             logMessage("Failed to hook ${method.declaringClass.name}.${method.name}: ${it.message}")
             return false
@@ -286,14 +289,14 @@ class SslUnpinModule : XposedModule() {
         }
     }
 
-    private data class HookSpec(
+    internal data class HookSpec(
         val className: String,
         val methodName: String,
         val parameterTypes: List<String>? = null,
         val action: HookAction,
     )
 
-    private enum class HookAction {
+    internal enum class HookAction {
         SKIP_VOID,
         RETURN_TRUE,
         RETURN_FALSE,
@@ -337,7 +340,6 @@ class SslUnpinModule : XposedModule() {
             return handleLoadLibrary(chain)
         }
     }
-
     private fun installFlutterBypassHook(classLoader: ClassLoader, packageName: String) {
         logMessage("Flutter: installFlutterBypassHook called for $packageName")
 
@@ -618,7 +620,7 @@ class SslUnpinModule : XposedModule() {
         @Volatile private var flutterPatched = false
         @Volatile private var currentPackageName: String? = null
 
-        private val HOOK_SPECS = listOf(
+        internal val HOOK_SPECS = listOf(
             HookSpec(
                 className = "javax.net.ssl.HttpsURLConnection",
                 methodName = "setDefaultHostnameVerifier",

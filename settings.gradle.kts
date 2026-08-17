@@ -18,10 +18,9 @@ dependencyResolutionManagement {
         mavenLocal()
         google()
         mavenCentral()
+        maven("https://api.xposed.info/")
     }
 }
 
 rootProject.name = "SSL Unpinner"
 include(":app")
-include(":api")
-project(":api").projectDir = file("libxposed-101/api")

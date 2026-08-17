@@ -22,3 +22,5 @@
 
 -keep class li.power.app.sslunpinner.xposed.SslUnpinModule { *; }
 -keep class li.power.app.sslunpinner.xposed.SslUnpinModule$* { *; }
+-keep class li.power.app.sslunpinner.xposed.LegacySslUnpinModule { *; }
+-adaptresourcefilecontents META-INF/xposed/java_init.list,assets/xposed_init
